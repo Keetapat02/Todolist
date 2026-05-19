@@ -1,54 +1,124 @@
 <!DOCTYPE html>
 <html lang="th">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GooTongThamarrai</title>
+    <title>Gootongthamarrai</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        body::-webkit-scrollbar { display: none; }
-        body { -ms-overflow-style: none; scrollbar-width: none; }
-        /* ธีมใหม่: Charcoal Sand เทาเข้มสบายตา ไม่ขาวโพลนแสบตา */
-        body { background-color: #1E2022; color: #E8E6E3; }
+        body::-webkit-scrollbar {
+            display: none;
+        }
+
+        body {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+            background-color: #1E2022;
+            color: #E8E6E3;
+        }
+
+        .progress-bar-glow {
+            transition: width 0.5s ease-in-out;
+        }
+
+        /* 💡 ซ่อนไอคอนเดิมของระบบ เพื่อแทนที่ด้วยไอคอน Font Awesome สีขาว */
+        input[type="date"]::-webkit-calendar-picker-indicator,
+        input[type="time"]::-webkit-calendar-picker-indicator {
+            background: transparent;
+            bottom: 0;
+            color: transparent;
+            cursor: pointer;
+            height: auto;
+            left: 0;
+            position: absolute;
+            right: 0;
+            top: 0;
+            width: auto;
+        }
     </style>
 </head>
+
 <body class="min-h-screen font-sans antialiased pb-12">
 
-    <div class="max-w-md mx-auto px-4 pt-8 pb-4 sticky top-0 bg-[#1E2022]/95 backdrop-blur-md z-10">
-        <div class="flex justify-between items-center mb-2">
-            <h1 class="text-2xl font-bold tracking-tight text-[#F4F1EA]">รายการที่ต้องทำ</h1>
-            <div class="flex flex-col items-end gap-1">
-                <span id="current-date" class="text-xs font-semibold text-[#1E2022] bg-[#D4CBB5] px-3 py-1 rounded-full"></span>
-                <button onclick="requestNotificationPermission()" id="noti-btn" class="text-[10px] bg-[#3F4245] text-[#D4CBB5] px-2 py-0.5 rounded-md hover:bg-[#54595E] transition-all">
-                    <i class="fa-solid fa-bell mr-1"></i> เปิดแจ้งเตือนมือถือ
-                </button>
+    <div class="max-w-md mx-auto px-4 pt-6 pb-2 sticky top-0 bg-[#1E2022]/95 backdrop-blur-md z-10">
+
+        <div class="flex justify-end gap-1 mb-2 text-[10px] font-bold">
+            <button onclick="changeLang('th')" id="lang-th-btn"
+                class="px-2 py-0.5 rounded border border-[#3F4245]">TH</button>
+            <button onclick="changeLang('en')" id="lang-en-btn"
+                class="px-2 py-0.5 rounded border border-[#3F4245]">EN</button>
+        </div>
+
+        <div class="flex justify-between items-center mb-3">
+            <h1 id="text-app-title" class="text-2xl font-bold tracking-tight text-[#F4F1EA]">รายการที่ต้องทำ</h1>
+            <span id="current-date"
+                class="text-xs font-semibold text-[#1E2022] bg-[#D4CBB5] px-3 py-1 rounded-full"></span>
+        </div>
+
+        <div id="countdown-widget" class="bg-[#252729] rounded-2xl p-4.5 mb-4 border border-[#3F4245] shadow-lg hidden">
+            <div class="flex items-center justify-between mb-2">
+                <span id="text-widget-alert"
+                    class="text-xs font-bold text-[#FFB85C] flex items-center gap-1.5 animate-pulse">
+                    <i class="fa-solid fa-triangle-exclamation text-[#FF6B6B]"></i> งานด่วนที่สุด!
+                </span>
+                <span id="widget-count"
+                    class="text-[10px] text-[#A6AEB6] bg-[#1E2022] px-2 py-0.5 rounded-md border border-[#3F4245]"></span>
+            </div>
+
+            <div class="bg-[#1E2022] p-3 rounded-xl border border-[#2A2C2E]">
+                <div class="flex justify-between items-start gap-2 mb-2">
+                    <div class="flex items-center gap-2 truncate">
+                        <span id="widget-priority" class="w-2.5 h-2.5 rounded-full shrink-0"></span>
+                        <p id="widget-task-title" class="text-xs font-bold text-[#F4F1EA] truncate"></p>
+                    </div>
+                    <span id="widget-timer-badge" class="shrink-0"></span>
+                </div>
+                <div class="w-full bg-[#2C2E30] h-1.5 rounded-full overflow-hidden mt-2.5 border border-[#3F4245]">
+                    <div id="widget-progress"
+                        class="progress-bar-glow h-full rounded-full bg-gradient-to-r from-[#FFB85C] to-[#FF6B6B]">
+                    </div>
+                </div>
             </div>
         </div>
-        
-        <div class="bg-[#2C2E30] rounded-2xl p-4 shadow-xl border border-[#3F4245] flex flex-col gap-3 mt-4">
-            <input type="text" id="task-input" placeholder="เพิ่มงานหลัก เช่น งาน A..." class="w-full px-3 py-2 text-sm bg-[#1E2022] rounded-xl outline-none border border-[#3F4245] placeholder-[#73787E] text-[#E8E6E3] focus:border-[#D4CBB5]">
-            
-            <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-[#3F4245]">
+
+        <div class="bg-[#2C2E30] rounded-2xl p-4 shadow-xl border border-[#3F4245] flex flex-col gap-3">
+            <input type="text" id="task-input" placeholder="เพิ่มงานหลัก เช่น งาน A..."
+                class="w-full px-3 py-2 text-sm bg-[#1E2022] rounded-xl outline-none border border-[#3F4245] placeholder-[#73787E] text-[#E8E6E3] focus:border-[#D4CBB5]">
+
+            <div class="flex flex-col gap-2 pt-2 border-t border-[#3F4245]">
                 <div class="flex flex-wrap items-center gap-2">
-                    <select id="priority-input" class="text-[11px] bg-[#1E2022] text-[#D4CBB5] border border-[#3F4245] rounded-xl px-2.5 py-1.5 outline-none cursor-pointer font-medium">
-                        <option value="1">🔴 สำคัญสูง</option>
-                        <option value="2" selected>🟡 สำคัญกลาง</option>
-                        <option value="3">🟢 สำคัญต่ำ</option>
+                    <select id="priority-input"
+                        class="text-[11px] bg-[#1E2022] text-[#D4CBB5] border border-[#3F4245] rounded-xl px-2 py-1.5 outline-none font-medium">
+                        <option value="1" id="opt-p1">🔴 สำคัญมาก</option>
+                        <option value="2" id="opt-p2" selected>🟡 สำคัญอยู่</option>
+                        <option value="3" id="opt-p3">🟢 ไม่ค่อยสำคัญ</option>
                     </select>
-                    
-                    <div class="flex items-center bg-[#1E2022] border border-[#3F4245] rounded-xl px-2.5 py-1 text-[#D4CBB5]">
-                        <i class="fa-regular fa-calendar text-[10px] mr-1.5"></i>
-                        <input type="date" id="deadline-input" class="text-[11px] bg-transparent outline-none cursor-pointer font-medium text-[#E8E6E3]">
+
+                    <div
+                        class="flex items-center gap-1 bg-[#1E2022] border border-[#3F4245] rounded-xl px-2.5 py-1.5 text-[#D4CBB5]">
+                        <div class="relative flex items-center gap-1">
+                            <i class="fa-regular fa-calendar-days text-white text-[11px]"></i>
+                            <input type="date" id="deadline-input"
+                                class="text-[11px] bg-transparent outline-none font-medium text-[#E8E6E3] w-[95px] cursor-pointer">
+                        </div>
+                        <div class="relative flex items-center gap-1 border-l border-[#3F4245] pl-1.5">
+                            <i class="fa-regular fa-clock text-white text-[11px]"></i>
+                            <input type="time" id="deadline-time-input"
+                                class="text-[11px] bg-transparent outline-none font-medium text-[#E8E6E3] w-[55px] cursor-pointer">
+                        </div>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-3">
-                    <label class="flex items-center gap-1.5 text-[11px] text-[#A6AEB6] cursor-pointer hover:text-[#F4F1EA] select-none font-medium">
-                        <input type="checkbox" id="is-daily-input" class="w-3.5 h-3.5 rounded bg-[#1E2022] border-[#3F4245] text-[#D4CBB5] focus:ring-0" checked>
-                        ทำซ้ำทุกวัน
+                <div class="flex justify-between items-center mt-1">
+                    <label class="flex items-center gap-1.5 text-[11px] text-[#A6AEB6] cursor-pointer font-medium">
+                        <input type="checkbox" id="is-daily-input"
+                            class="w-3.5 h-3.5 rounded bg-[#1E2022] border-[#3F4245] text-[#D4CBB5] focus:ring-0">
+                        <span id="text-repeat-daily">ทำซ้ำทุกวัน</span>
                     </label>
-                    <button onclick="addTask()" class="bg-[#D4CBB5] text-[#1E2022] text-xs font-bold px-4 py-1.5 rounded-xl hover:bg-[#C2B89E] transition-all shadow-md">
+                    <button onclick="addTask()" id="btn-add-task"
+                        class="bg-[#D4CBB5] text-[#1E2022] text-xs font-bold px-4 py-1.5 rounded-xl hover:bg-[#C2B89E] transition-all shadow-md">
                         เพิ่มงาน
                     </button>
                 </div>
@@ -56,11 +126,13 @@
         </div>
 
         <div class="flex bg-[#2C2E30] p-1 rounded-xl mt-4 gap-1 border border-[#3F4245]">
-            <button onclick="switchTab('active')" id="tab-active-btn" class="flex-1 py-2 text-xs font-bold rounded-lg text-center transition-all bg-[#D4CBB5] text-[#1E2022] shadow-md">
-                📌 งานที่ต้องทำ (<span id="active-count">0</span>)
+            <button onclick="switchTab('active')" id="tab-active-btn"
+                class="flex-1 py-2 text-xs font-bold rounded-lg text-center bg-[#D4CBB5] text-[#1E2022]">
+                <span id="text-tab-active">📌 งานที่ต้องทำ</span> (<span id="active-count">0</span>)
             </button>
-            <button onclick="switchTab('completed')" id="tab-completed-btn" class="flex-1 py-2 text-xs font-bold rounded-lg text-center transition-all text-[#A6AEB6] hover:text-[#F4F1EA]">
-                ✅ ทำเสร็จแล้ว (<span id="completed-count">0</span>)
+            <button onclick="switchTab('completed')" id="tab-completed-btn"
+                class="flex-1 py-2 text-xs font-bold rounded-lg text-center text-[#A6AEB6]">
+                <span id="text-tab-completed">✅ ทำเสร็จแล้ว</span> (<span id="completed-count">0</span>)
             </button>
         </div>
     </div>
@@ -72,69 +144,175 @@
     <input type="file" accept="image/*" capture="environment" id="camera-capture-input" class="hidden">
 
     <script>
+        const i18n = {
+            th: {
+                appTitle: "รายการที่ต้องทำ",
+                widgetAlert: "<i class='fa-solid fa-triangle-exclamation text-[#FF6B6B]'></i> งานที่ต้องรีบทำด่วนที่สุด!",
+                widgetCount: "มีกำหนดส่งทั้งหมด {n} งาน",
+                taskPlaceholder: "เพิ่มงานหลัก เช่น งาน A...",
+                p1: "🔴 สำคัญมาก", p2: "🟡 สำคัญอยู่", p3: "🟢 ไม่ค่อยสำคัญ",
+                subP1: "🔴 สูง", subP2: "🟡 กลาง", subP3: "🟢 ต่ำ",
+                repeatDaily: "ทำซ้ำทุกวัน",
+                addTaskBtn: "เพิ่มงาน",
+                tabActive: "📌 งานที่ต้องทำ",
+                tabCompleted: "✅ ทำเสร็จแล้ว",
+                noTasks: "ไม่มีรายการงานค้าง",
+                routineBadge: "รูทีน",
+                btnOpen: "เปิดดู", btnClose: "ปิด",
+                mainInfoTitle: "รายละเอียดของงานหลัก",
+                mainNotesPlaceholder: "เขียนรายละเอียดงานหลัก...",
+                linkPlaceholder: "เพิ่มลิงก์งานหลัก...",
+                subLinkPlaceholder: "เพิ่มลิงก์ข้อมูล...",
+                btnAttach: "แนบ", btnCamera: "กล้อง", btnUpload: "แนบไฟล์", btnDownload: "โหลด",
+                addSubtaskBtnOpen: "เพิ่มหัวข้อย่อยในงานนี้",
+                addSubtaskBtnClose: "ยกเลิกเพิ่มหัวข้อย่อย",
+                subFormTitle: "ระบุข้อมูลหัวข้อย่อย",
+                subInputPlaceholder: "ระบุหัวข้อย่อย...",
+                subNotesPlaceholder: "เขียนรายละเอียด...",
+                btnSaveSub: "บันทึกหัวข้อ",
+                overdue: "เลยกำหนดส่งแล้ว!",
+                timeDays: "เหลืออีก {d} วัน {h} ชม.",
+                timeDaysWidget: "เหลืออีก {d} วัน",
+                timeHours: "แย่ละ! เหลืออีก {h} ชม.",
+                timeMins: "ด่วนจี๋! เหลืออีก {m} นาทีสุดท้าย!"
+            },
+            en: {
+                appTitle: "Todo List",
+                widgetAlert: "<i class='fa-solid fa-triangle-exclamation text-[#FF6B6B]'></i> Most Urgent Task!",
+                widgetCount: "{n} tasks pending total",
+                taskPlaceholder: "Add main task, e.g., Task A...",
+                p1: "🔴 High Priority", p2: "🟡 Medium Priority", p3: "🟢 Low Priority",
+                subP1: "🔴 High", subP2: "🟡 Med", subP3: "🟢 Low",
+                repeatDaily: "Repeat Daily",
+                addTaskBtn: "Add Task",
+                tabActive: "📌 Active",
+                tabCompleted: "✅ Completed",
+                noTasks: "No tasks available",
+                routineBadge: "Routine",
+                btnOpen: "View", btnClose: "Close",
+                mainInfoTitle: "Main Task Details",
+                mainNotesPlaceholder: "Write main task details...",
+                linkPlaceholder: "Add main link...",
+                subLinkPlaceholder: "Add reference link...",
+                btnAttach: "Link", btnCamera: "Camera", btnUpload: "File", btnDownload: "Get",
+                addSubtaskBtnOpen: "Add Subtask to this task",
+                addSubtaskBtnClose: "Cancel Subtask",
+                subFormTitle: "Subtask Information",
+                subInputPlaceholder: "Specify subtask...",
+                subNotesPlaceholder: "Write details...",
+                btnSaveSub: "Save Sub",
+                overdue: "Overdue!",
+                timeDays: "{d}d {h}h remaining",
+                timeDaysWidget: "{d} days left",
+                timeHours: "Critical! Only {h} hrs left",
+                timeMins: "Urgent! {m} mins left!"
+            }
+        };
+
+        let currentLang = localStorage.getItem('todo_lang') || 'th';
         let tasks = JSON.parse(localStorage.getItem('daily_tasks')) || [];
         let expandedStates = JSON.parse(localStorage.getItem('expanded_states')) || {};
-        let currentTab = 'active'; 
+        let subFormStates = {};
+        let currentTab = 'active';
         let currentActiveCameraCallback = null;
 
-        const dateOptions = { weekday: 'long', day: 'numeric', month: 'short' };
-        document.getElementById('current-date').innerText = new Date().toLocaleDateString('th-TH', dateOptions);
+        function updateStaticLanguages() {
+            const lang = i18n[currentLang];
+            document.getElementById('text-app-title').innerText = lang.appTitle;
+            document.getElementById('text-widget-alert').innerHTML = lang.widgetAlert;
+            document.getElementById('task-input').placeholder = lang.taskPlaceholder;
+            document.getElementById('opt-p1').innerText = lang.p1;
+            document.getElementById('opt-p2').innerText = lang.p2;
+            document.getElementById('opt-p3').innerText = lang.p3;
+            document.getElementById('text-repeat-daily').innerText = lang.repeatDaily;
+            document.getElementById('btn-add-task').innerText = lang.addTaskBtn;
+            document.getElementById('text-tab-active').innerText = lang.tabActive;
+            document.getElementById('text-tab-completed').innerText = lang.tabCompleted;
+
+            if (currentLang === 'th') {
+                document.getElementById('lang-th-btn').className = "px-2 py-0.5 rounded bg-[#D4CBB5] text-[#1E2022]";
+                document.getElementById('lang-en-btn').className = "px-2 py-0.5 rounded border border-[#3F4245] text-[#A6AEB6]";
+                document.getElementById('current-date').innerText = new Date().toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'short' });
+            } else {
+                document.getElementById('lang-en-btn').className = "px-2 py-0.5 rounded bg-[#D4CBB5] text-[#1E2022]";
+                document.getElementById('lang-th-btn').className = "px-2 py-0.5 rounded border border-[#3F4245] text-[#A6AEB6]";
+                document.getElementById('current-date').innerText = new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'short' });
+            }
+        }
+
+        function changeLang(langCode) {
+            currentLang = langCode;
+            localStorage.setItem('todo_lang', langCode);
+            updateStaticLanguages();
+            renderTasks();
+        }
 
         function getTodayString() {
             const offset = new Date().getTimezoneOffset() * 60000;
             return new Date(Date.now() - offset).toISOString().split('T')[0];
         }
 
-        // --- ระบบแจ้งเตือน (Notification API) ---
-        function requestNotificationPermission() {
-            if (!("Notification" in window)) {
-                alert("บราวเซอร์นี้ไม่รองรับการแจ้งเตือนระบบ");
-                return;
+        function updateUrgentWidget() {
+            const widget = document.getElementById('countdown-widget');
+            if (currentTab !== 'active') { widget.classList.add('hidden'); return; }
+
+            const now = new Date();
+            let urgentTask = null;
+            let minDiff = Infinity;
+            let totalActiveWithDeadline = 0;
+
+            const today = getTodayString();
+            const activeTasks = tasks.filter(task => !task.isCompleted && (!task.isDaily || task.lastCompletedDate !== today));
+
+            activeTasks.forEach(task => {
+                if (task.deadline) {
+                    totalActiveWithDeadline++;
+                    const tStr = task.deadlineTime || "23:59";
+                    const deadline = new Date(`${task.deadline}T${tStr}:00`);
+                    const diff = deadline - now;
+
+                    if (diff > 0 && diff < minDiff) {
+                        minDiff = diff;
+                        urgentTask = task;
+                    }
+                }
+            });
+
+            if (!urgentTask) { widget.classList.add('hidden'); return; }
+
+            widget.classList.remove('hidden');
+            document.getElementById('widget-count').innerText = i18n[currentLang].widgetCount.replace('{n}', totalActiveWithDeadline);
+
+            const pColor = urgentTask.priority === '1' ? 'bg-[#E06C6C]' : (urgentTask.priority === '2' ? 'bg-[#E5A95E]' : 'bg-[#7BC48F]');
+            document.getElementById('widget-priority').className = `w-2.5 h-2.5 rounded-full shrink-0 ${pColor}`;
+            document.getElementById('widget-task-title').innerText = urgentTask.title;
+
+            const diffMins = Math.floor(minDiff / 60000);
+            const diffHours = Math.floor(diffMins / 60);
+            const diffDays = Math.floor(diffHours / 24);
+
+            let timeText = "";
+            let progressWidth = 100;
+
+            if (diffDays > 0) {
+                timeText = i18n[currentLang].timeDaysWidget.replace('{d}', diffDays);
+                progressWidth = Math.max(25, 100 - (diffDays * 10));
+                document.getElementById('widget-timer-badge').className = "text-[10px] px-2 py-0.5 rounded-lg font-medium bg-[#1C3A27] text-[#71D491] border border-[#275437]";
+            } else if (diffHours > 0) {
+                timeText = i18n[currentLang].timeHours.replace('{h}', diffHours);
+                progressWidth = Math.max(65, 100 - (diffHours * 4));
+                document.getElementById('widget-timer-badge').className = "text-[10px] px-2 py-0.5 rounded-lg font-medium bg-[#523209] text-[#FFB85C] border border-[#7A4B11]";
+            } else {
+                timeText = i18n[currentLang].timeMins.replace('{m}', diffMins);
+                progressWidth = 100;
+                document.getElementById('widget-timer-badge').className = "text-[10px] px-2 py-0.5 rounded-lg font-bold bg-[#5C1D1D] text-[#FF9494] border border-[#8C2E2E] animate-pulse";
             }
-            Notification.requestPermission().then(permission => {
-                const btn = document.getElementById('noti-btn');
-                if (permission === "granted") {
-                    btn.innerHTML = `<i class="fa-solid fa-bell-slash mr-1"></i> เปิดแจ้งเตือนแล้ว`;
-                    btn.className = "text-[10px] bg-[#1C3A27] text-[#71D491] px-2 py-0.5 rounded-md cursor-default";
-                    new Notification("ระบบแจ้งเตือนพร้อมใช้งาน!", {
-                        body: "ระบบจะแจ้งเตือนเมื่อมีงานตรงกับกำหนดส่งวันนี้",
-                        icon: "https://cdn-icons-png.flaticon.com/512/3119/3119338.png"
-                    });
-                } else {
-                    alert("คุณปฏิเสธการแจ้งเตือน คุณอาจไม่ได้รับข้อความเตือนเมื่อถึงกำหนดส่งงาน");
-                }
-            });
+
+            document.getElementById('widget-timer-badge').innerText = timeText;
+            document.getElementById('widget-progress').style.width = `${progressWidth}%`;
         }
 
-        function checkAndTriggerNotifications() {
-            if (Notification.permission !== "granted") return;
-            
-            const todayStr = getTodayString();
-            tasks.forEach(task => {
-                const isTaskActive = !task.isCompleted && (!task.isDaily || task.lastCompletedDate !== todayStr);
-                if (isTaskActive && task.deadline === todayStr) {
-                    new Notification(`🚨 งานหลักใกล้ถึงกำหนด!`, {
-                        body: `งาน "${task.title}" ต้องส่งภายในวันนี้แล้วนะ!`,
-                        tag: `task-${task.id}` 
-                    });
-                }
-                
-                if (task.subTopics) {
-                    task.subTopics.forEach(sub => {
-                        if (sub.deadline === todayStr && isTaskActive) {
-                            new Notification(`🔔 งานย่อยถึงกำหนดส่ง!`, {
-                                body: `หัวข้อย่อย "${sub.title}" (ในงาน ${task.title}) ต้องส่งวันนี้`,
-                                tag: `sub-${sub.id}`
-                            });
-                        }
-                    });
-                }
-            });
-        }
-
-        // ลูปตรวจเช็คตารางเวลาทุกๆ 1 นาที
-        setInterval(checkAndTriggerNotifications, 60000);
-        setTimeout(checkAndTriggerNotifications, 2000);
+        setInterval(updateUrgentWidget, 5000);
 
         function switchTab(tabName) {
             currentTab = tabName;
@@ -142,59 +320,75 @@
             const completedBtn = document.getElementById('tab-completed-btn');
 
             if (tabName === 'active') {
-                activeBtn.className = "flex-1 py-2 text-xs font-bold rounded-lg text-center transition-all bg-[#D4CBB5] text-[#1E2022] shadow-md";
-                completedBtn.className = "flex-1 py-2 text-xs font-bold rounded-lg text-center transition-all text-[#A6AEB6] hover:text-[#F4F1EA]";
+                activeBtn.className = "flex-1 py-2 text-xs font-bold rounded-lg text-center bg-[#D4CBB5] text-[#1E2022] shadow-md";
+                completedBtn.className = "flex-1 py-2 text-xs font-bold rounded-lg text-center text-[#A6AEB6] hover:text-[#F4F1EA]";
             } else {
-                completedBtn.className = "flex-1 py-2 text-xs font-bold rounded-lg text-center transition-all bg-[#D4CBB5] text-[#1E2022] shadow-md";
-                activeBtn.className = "flex-1 py-2 text-xs font-bold rounded-lg text-center transition-all text-[#A6AEB6] hover:text-[#F4F1EA]";
+                completedBtn.className = "flex-1 py-2 text-xs font-bold rounded-lg text-center bg-[#D4CBB5] text-[#1E2022] shadow-md";
+                activeBtn.className = "flex-1 py-2 text-xs font-bold rounded-lg text-center text-[#A6AEB6] hover:text-[#F4F1EA]";
             }
             renderTasks();
         }
 
-        function getCountdownBadge(deadlineStr) {
+        function getCountdownBadge(deadlineStr, timeStr) {
             if (!deadlineStr) return '';
-            const today = new Date(getTodayString());
-            const deadline = new Date(deadlineStr);
-            const diffTime = deadline - today;
-            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-            const formattedDate = deadline.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+            const now = new Date();
+            const tStr = timeStr || "23:59";
+            const deadline = new Date(`${deadlineStr}T${tStr}:00`);
+            const diffTime = deadline - now;
 
-            if (diffDays === 0) {
-                return `<span class="bg-[#5C1D1D] text-[#FF9494] text-[10px] px-2 py-0.5 rounded-lg font-semibold border border-[#8C2E2E] animate-pulse"><i class="fa-solid fa-triangle-exclamation mr-1"></i>ส่งวันนี้! (${formattedDate})</span>`;
-            } else if (diffDays < 0) {
-                return `<span class="bg-[#421212] text-[#FF6B6B] text-[10px] px-2 py-0.5 rounded-lg font-semibold border border-[#6B1F1F]"><i class="fa-solid fa-circle-exclamation mr-1"></i>เลยกำหนด ${Math.abs(diffDays)} วัน (${formattedDate})</span>`;
-            } else if (diffDays <= 2) {
-                return `<span class="bg-[#523209] text-[#FFB85C] text-[10px] px-2 py-0.5 rounded-lg font-medium border border-[#7A4B11]"><i class="fa-regular fa-clock mr-1"></i>วิกฤต! เหลือ ${diffDays} วัน (${formattedDate})</span>`;
+            if (diffTime <= 0) {
+                return `<span class="bg-[#421212] text-[#FF6B6B] text-[10px] px-2 py-0.5 rounded-lg font-semibold border border-[#6B1F1F]"><i class="fa-solid fa-circle-exclamation mr-1"></i> ${i18n[currentLang].overdue}</span>`;
+            }
+
+            const diffMins = Math.floor(diffTime / 60000);
+            const diffHours = Math.floor(diffMins / 60);
+            const diffDays = Math.floor(diffHours / 24);
+
+            if (diffDays > 0) {
+                let txt = i18n[currentLang].timeDays.replace('{d}', diffDays).replace('{h}', diffHours % 24);
+                return `<span class="bg-[#1C3A27] text-[#71D491] text-[10px] px-2 py-0.5 rounded-lg font-medium border border-[#275437]"><i class="fa-regular fa-clock mr-1"></i> ${txt}</span>`;
+            } else if (diffHours > 0) {
+                let txt = i18n[currentLang].timeHours.replace('{h}', diffHours);
+                return `<span class="bg-[#523209] text-[#FFB85C] text-[10px] px-2 py-0.5 rounded-lg font-medium border border-[#7A4B11] animate-pulse"><i class="fa-solid fa-hourglass-half mr-1"></i> ${txt}</span>`;
             } else {
-                return `<span class="bg-[#1C3A27] text-[#71D491] text-[10px] px-2 py-0.5 rounded-lg font-medium border border-[#275437]"><i class="fa-regular fa-calendar-check mr-1"></i>เหลืออีก ${diffDays} วัน (${formattedDate})</span>`;
+                let txt = i18n[currentLang].timeMins.replace('{m}', diffMins);
+                return `<span class="bg-[#5C1D1D] text-[#FF9494] text-[10px] px-2 py-0.5 rounded-lg font-bold border border-[#8C2E2E] animate-pulse"><i class="fa-solid fa-fire mr-1"></i> ${txt}</span>`;
             }
         }
 
         function addTask() {
             const input = document.getElementById('task-input');
             const priority = document.getElementById('priority-input').value;
-            const deadline = document.getElementById('deadline-input').value;
+            let deadline = document.getElementById('deadline-input').value;
+            const deadlineTime = document.getElementById('deadline-time-input').value;
             const isDaily = document.getElementById('is-daily-input').checked;
-            
+
             if (!input.value.trim()) return;
+
+            if (!deadline && deadlineTime) { deadline = getTodayString(); }
 
             const newTask = {
                 id: Date.now(),
                 title: input.value.trim(),
                 priority: priority,
                 isDaily: isDaily,
-                deadline: deadline,
+                deadline: deadline || null,
+                deadlineTime: deadlineTime || null,
                 isCompleted: false,
                 lastCompletedDate: null,
+                notes: "",
+                links: [],
+                images: [],
+                files: [],
                 subTopics: []
             };
 
             tasks.push(newTask);
             saveAndRender();
-            
+
             input.value = "";
             document.getElementById('deadline-input').value = "";
-            document.getElementById('is-daily-input').checked = true;
+            document.getElementById('deadline-time-input').value = "";
         }
 
         function saveAndRender() {
@@ -209,12 +403,20 @@
             saveAndRender();
         }
 
+        function toggleSubForm(taskId) {
+            subFormStates[taskId] = !subFormStates[taskId];
+            renderTasks();
+        }
+
         function addSubTopic(taskId) {
             const input = document.getElementById(`subtopic-input-${taskId}`);
             const priority = document.getElementById(`sub-priority-input-${taskId}`).value;
-            const deadline = document.getElementById(`sub-deadline-input-${taskId}`).value;
+            let deadline = document.getElementById(`sub-deadline-input-${taskId}`).value;
+            const deadlineTime = document.getElementById(`sub-deadline-time-input-${taskId}`).value;
 
             if (!input.value.trim()) return;
+
+            if (!deadline && deadlineTime) { deadline = getTodayString(); }
 
             const task = tasks.find(t => t.id === taskId);
             if (task) {
@@ -223,15 +425,19 @@
                     id: subId,
                     title: input.value.trim(),
                     priority: priority,
-                    deadline: deadline,
+                    deadline: deadline || null,
+                    deadlineTime: deadlineTime || null,
                     notes: "",
                     links: [],
-                    images: [], 
-                    files: []   
+                    images: [],
+                    files: []
                 });
                 expandedStates[subId] = true;
                 input.value = "";
                 document.getElementById(`sub-deadline-input-${taskId}`).value = "";
+                document.getElementById(`sub-deadline-time-input-${taskId}`).value = "";
+
+                subFormStates[taskId] = false;
                 saveAndRender();
             }
         }
@@ -248,10 +454,7 @@
         function updateMainTitle(taskId, newTitle) {
             if (!newTitle.trim()) return saveAndRender();
             const task = tasks.find(t => t.id === taskId);
-            if (task) {
-                task.title = newTitle.trim();
-                localStorage.setItem('daily_tasks', JSON.stringify(tasks));
-            }
+            if (task) { task.title = newTitle.trim(); localStorage.setItem('daily_tasks', JSON.stringify(tasks)); }
         }
 
         function updateSubTitle(taskId, subId, newTitle) {
@@ -259,297 +462,269 @@
             const task = tasks.find(t => t.id === taskId);
             if (task) {
                 const sub = task.subTopics.find(s => s.id === subId);
-                if (sub) {
-                    sub.title = newTitle.trim();
-                    localStorage.setItem('daily_tasks', JSON.stringify(tasks));
-                }
+                if (sub) { sub.title = newTitle.trim(); localStorage.setItem('daily_tasks', JSON.stringify(tasks)); }
             }
         }
 
-        // กล้องถ่ายภาพ
         function triggerCamera(taskId, subId) {
             const cameraInput = document.getElementById('camera-capture-input');
             cameraInput.click();
-            
-            currentActiveCameraCallback = function(base64Img) {
+            currentActiveCameraCallback = function (base64Img) {
                 const task = tasks.find(t => t.id === taskId);
                 if (task) {
-                    const sub = task.subTopics.find(s => s.id === subId);
-                    if (sub) {
-                        sub.images.push(base64Img);
-                        saveAndRender();
-                    }
+                    if (subId === null) { task.images.push(base64Img); } else { const sub = task.subTopics.find(s => s.id === subId); if (sub) sub.images.push(base64Img); }
+                    saveAndRender();
                 }
             };
         }
 
-        document.getElementById('camera-capture-input').addEventListener('change', function(e) {
+        document.getElementById('camera-capture-input').addEventListener('change', function (e) {
             const file = e.target.files[0];
             if (!file || !currentActiveCameraCallback) return;
-
             const reader = new FileReader();
-            reader.onloadend = function() {
-                currentActiveCameraCallback(reader.result);
-                currentActiveCameraCallback = null;
-            };
+            reader.onloadend = function () { currentActiveCameraCallback(reader.result); currentActiveCameraCallback = null; };
             reader.readAsDataURL(file);
         });
 
-        // ฟังก์ชันอัปโหลดทุกไฟล์ ทุกนามสกุล
         function uploadAnyFile(taskId, subId, input) {
             const file = input.files[0];
             if (!file) return;
-
             const reader = new FileReader();
             reader.onloadend = function () {
                 const task = tasks.find(t => t.id === taskId);
                 if (task) {
-                    const sub = task.subTopics.find(s => s.id === subId);
-                    if (sub) {
-                        if(!sub.files) sub.files = []; 
-                        sub.files.push({
-                            name: file.name,
-                            type: file.type,
-                            data: reader.result
-                        });
-                        saveAndRender();
+                    if (subId === null) {
+                        if (!task.files) task.files = [];
+                        task.files.push({ name: file.name, type: file.type, data: reader.result });
+                    } else {
+                        const sub = task.subTopics.find(s => s.id === subId);
+                        if (sub) { if (!sub.files) sub.files = []; sub.files.push({ name: file.name, type: file.type, data: reader.result }); }
                     }
+                    saveAndRender();
                 }
             }
             reader.readAsDataURL(file);
-            input.value = ""; 
+            input.value = "";
         }
 
         function deleteAnyFile(taskId, subId, index) {
             const task = tasks.find(t => t.id === taskId);
             if (task) {
-                const sub = task.subTopics.find(s => s.id === subId);
-                if (sub && sub.files) {
-                    sub.files.splice(index, 1);
-                    saveAndRender();
-                }
+                if (subId === null) { task.files.splice(index, 1); } else { const sub = task.subTopics.find(s => s.id === subId); if (sub && sub.files) sub.files.splice(index, 1); }
+                saveAndRender();
             }
+        }
+
+        function addMainLink(taskId) {
+            const input = document.getElementById(`main-link-input-${taskId}`);
+            if (!input.value.trim()) return;
+            const task = tasks.find(t => t.id === taskId);
+            if (task) { if (!task.links) task.links = []; task.links.push(input.value.trim()); input.value = ""; saveAndRender(); }
+        }
+
+        function deleteMainLink(taskId, index) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task && task.links) { task.links.splice(index, 1); saveAndRender(); }
+        }
+
+        function updateMainNotes(taskId, val) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task) { task.notes = val; localStorage.setItem('daily_tasks', JSON.stringify(tasks)); }
+        }
+
+        function deleteMainImage(taskId, index) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task && task.images) { task.images.splice(index, 1); saveAndRender(); }
         }
 
         function renderTasks() {
             const taskList = document.getElementById('task-list');
             taskList.innerHTML = "";
             const today = getTodayString();
+            const lang = i18n[currentLang];
 
-            const activeTasks = tasks.filter(task => {
-                if (!task.isDaily && task.isCompleted) return false;
-                if (task.isDaily && task.lastCompletedDate === today) return false;
-                return true;
-            });
-
-            const completedTasks = tasks.filter(task => {
-                if (!task.isDaily && task.isCompleted) return true;
-                if (task.isDaily && task.lastCompletedDate === today) return true;
-                return false;
-            });
+            const activeTasks = tasks.filter(task => !task.isCompleted && (!task.isDaily || task.lastCompletedDate !== today));
+            const completedTasks = tasks.filter(task => task.isCompleted || (task.isDaily && task.lastCompletedDate === today));
 
             document.getElementById('active-count').innerText = activeTasks.length;
             document.getElementById('completed-count').innerText = completedTasks.length;
 
             const targetTasks = currentTab === 'active' ? activeTasks : completedTasks;
+            updateUrgentWidget();
 
             if (targetTasks.length === 0) {
-                if (currentTab === 'active') {
-                    taskList.innerHTML = `<div class="text-center py-16 text-[#73787E] text-sm font-medium"><i class="fa-regular fa-face-smile text-3xl mb-3 text-[#3F4245] block"></i>ลุยงานครบหมดแล้ว พักผ่อนได้!</div>`;
-                } else {
-                    taskList.innerHTML = `<div class="text-center py-16 text-[#73787E] text-sm font-medium"><i class="fa-solid fa-clock-rotate-left text-3xl mb-3 text-[#3F4245] block"></i>ยังไม่มีประวัติงานที่ทำเสร็จในระบบ</div>`;
-                }
+                taskList.innerHTML = `<div class="text-center py-16 text-[#73787E] text-sm font-medium"><i class="fa-regular fa-face-smile text-3xl mb-3 text-[#3F4245] block"></i>${lang.noTasks}</div>`;
                 return;
             }
 
             targetTasks.forEach(task => {
-                let priorityColor = 'bg-gray-500';
-                if (task.priority === '1') priorityColor = 'bg-[#E06C6C]'; 
-                if (task.priority === '2') priorityColor = 'bg-[#E5A95E]'; 
-                if (task.priority === '3') priorityColor = 'bg-[#7BC48F]'; 
-
+                let priorityColor = task.priority === '1' ? 'bg-[#E06C6C]' : (task.priority === '2' ? 'bg-[#E5A95E]' : 'bg-[#7BC48F]');
                 const isMainExpanded = expandedStates[task.id];
+                const isSubFormOpen = subFormStates[task.id] || false;
                 const taskEl = document.createElement('div');
-                taskEl.className = `bg-[#2C2E30] rounded-2xl p-4 shadow-md border border-[#3F4245] transition-all ${currentTab === 'completed' ? 'opacity-80' : ''}`;
-                
-                let badgesHTML = '';
-                if (task.isDaily) {
-                    badgesHTML += `<span class="bg-[#213547] text-[#64B5F6] text-[10px] px-2 py-0.5 rounded-lg font-medium border border-[#2B445B]"><i class="fa-solid fa-rotate-right mr-1"></i>รูทีนประจำวัน</span>`;
-                }
-                if (task.deadline && currentTab === 'active') {
-                    badgesHTML += getCountdownBadge(task.deadline);
-                } else if (currentTab === 'completed') {
-                    badgesHTML += `<span class="bg-[#1C3A27] text-[#71D491] text-[10px] px-2 py-0.5 rounded-lg font-semibold border border-[#275437]"><i class="fa-solid fa-circle-check mr-1"></i>สำเร็จแล้ว</span>`;
-                }
+                taskEl.className = `bg-[#2C2E30] rounded-2xl p-4 shadow-md border border-[#3F4245]`;
 
-                let leftActionBtn = '';
-                if (currentTab === 'active') {
-                    leftActionBtn = `
-                        <button onclick="completeTask(${task.id})" class="w-5.5 h-5.5 mt-1 rounded-full border-2 border-[#54595E] flex shrink-0 items-center justify-center hover:border-[#7BC48F] hover:bg-[#1E3324] transition-all group">
-                            <i class="fa-solid fa-check text-[10px] text-[#7BC48F] opacity-0 group-hover:opacity-100"></i>
-                        </button>`;
-                } else {
-                    leftActionBtn = `
-                        <button onclick="restoreTask(${task.id})" title="ดึงกลับมาทำใหม่" class="w-5.5 h-5.5 mt-1 rounded-full border-2 border-[#E5A95E] bg-[#3D2E1A] flex shrink-0 items-center justify-center hover:bg-[#4E3B21] transition-all text-[#E5A95E]">
-                            <i class="fa-solid fa-arrow-rotate-left text-[10px]"></i>
-                        </button>`;
-                }
+                let badgesHTML = task.isDaily ? `<span class="bg-[#213547] text-[#64B5F6] text-[10px] px-2 py-0.5 rounded-lg font-medium border border-[#2B445B]"><i class="fa-solid fa-rotate-right mr-1"></i>${lang.routineBadge}</span>` : '';
+                if (task.deadline && currentTab === 'active') badgesHTML += getCountdownBadge(task.deadline, task.deadlineTime);
 
-                // สลับสีปุ่ม เปิดดู/ปิด ให้คอนทราสต์ชัดเจนตั้งแต่แรกเห็น ไม่ต้องไฮไลท์ส่องสลัวๆ อีกต่อไป
-                const toggleBtnStyles = isMainExpanded 
-                    ? "bg-[#D4CBB5] text-[#1E2022]" 
-                    : "bg-[#1E2022] border border-[#3F4245] text-[#D4CBB5]";
+                const toggleBtnStyles = isMainExpanded ? "bg-[#D4CBB5] text-[#1E2022]" : "bg-[#1E2022] border border-[#3F4245] text-[#D4CBB5]";
 
                 taskEl.innerHTML = `
                     <div class="flex items-start justify-between gap-3">
                         <div class="flex items-start gap-3 flex-1 mt-0.5">
-                            ${leftActionBtn}
+                            <button onclick="${currentTab === 'active' ? `completeTask(${task.id})` : `restoreTask(${task.id})`}" class="w-5.5 h-5.5 mt-1 rounded-full border-2 border-[#54595E] flex shrink-0 items-center justify-center">
+                                <i class="fa-solid fa-check text-[10px] text-[#7BC48F] ${currentTab === 'active' ? 'opacity-0 hover:opacity-100' : ''}"></i>
+                            </button>
                             <div class="flex flex-col flex-1">
-                                <div class="flex items-center gap-2 w-full group/title">
+                                <div class="flex items-center gap-2 w-full">
                                     <span class="w-2.5 h-2.5 rounded-full ${priorityColor} shrink-0"></span>
-                                    <div class="relative flex items-center w-full">
-                                        <input type="text" value="${task.title}" 
-                                            onchange="updateMainTitle(${task.id}, this.value)"
-                                            class="text-sm font-semibold text-[#F4F1EA] bg-transparent border-b border-transparent hover:border-[#54595E] focus:border-[#D4CBB5] focus:outline-none w-full pr-6 py-0.5 transition-all ${currentTab === 'completed' ? 'line-through text-[#73787E]' : ''}">
-                                        <i class="fa-solid fa-pen text-[10px] text-[#73787E] absolute right-1 pointer-events-none opacity-40 group-hover/title:opacity-100 transition-opacity"></i>
-                                    </div>
+                                    <input type="text" value="${task.title}" onchange="updateMainTitle(${task.id}, this.value)" class="text-sm font-semibold text-[#F4F1EA] bg-transparent border-b border-transparent focus:border-[#D4CBB5] focus:outline-none w-full py-0.5">
                                 </div>
-                                <div class="flex flex-wrap gap-1.5 mt-2">
-                                    ${badgesHTML}
-                                </div>
+                                <div class="flex flex-wrap gap-1.5 mt-2">${badgesHTML}</div>
                             </div>
                         </div>
                         <div class="flex items-center gap-1 mt-1">
-                            <button onclick="toggleExpand(${task.id})" class="p-1.5 text-[10px] font-bold flex items-center gap-1 rounded-xl px-2.5 transition-all ${toggleBtnStyles}">
-                                <i class="fa-regular ${isMainExpanded ? 'fa-folder-open' : 'fa-folder'}"></i> ${isMainExpanded ? 'ปิด' : 'เปิดดู'}
+                            <button onclick="toggleExpand(${task.id})" class="p-1.5 text-[10px] font-bold flex items-center gap-1 rounded-xl px-2.5 ${toggleBtnStyles}">
+                                <i class="fa-regular ${isMainExpanded ? 'fa-folder-open' : 'fa-folder'}"></i> ${isMainExpanded ? lang.btnClose : lang.btnOpen}
                             </button>
-                            <button onclick="deleteTask(${task.id})" class="text-[#73787E] hover:text-[#E06C6C] p-1.5 text-xs transition-colors">
-                                <i class="fa-regular fa-trash-can"></i>
-                            </button>
+                            <button onclick="deleteTask(${task.id})" class="text-[#73787E] hover:text-[#E06C6C] p-1.5 text-xs"><i class="fa-regular fa-trash-can"></i></button>
                         </div>
                     </div>
 
                     <div id="main-folder-${task.id}" class="${isMainExpanded ? '' : 'hidden'} mt-4 pt-4 border-t border-[#3F4245] space-y-4">
                         
-                        <div class="bg-[#1E2022] p-3 rounded-xl border border-[#3F4245] flex flex-col gap-2">
-                            <input type="text" id="subtopic-input-${task.id}" placeholder="เพิ่มหัวข้อย่อยในงานนี้..." class="w-full px-2 py-1 bg-transparent text-xs outline-none text-[#E8E6E3] placeholder-[#73787E]">
-                            <div class="flex justify-between items-center pt-1.5 border-t border-[#3F4245]">
-                                <div class="flex gap-1.5">
-                                    <select id="sub-priority-input-${task.id}" class="text-[10px] bg-[#2C2E30] text-[#D4CBB5] border border-[#3F4245] rounded-lg px-2 py-1 outline-none font-medium">
-                                        <option value="1">🔴 สูง</option>
-                                        <option value="2" selected>🟡 กลาง</option>
-                                        <option value="3">🟢 ต่ำ</option>
+                        <div class="bg-[#232526] p-3 rounded-xl border border-[#3F4245] space-y-3">
+                            <span class="text-[10px] font-bold text-[#D4CBB5] block"><i class="fa-solid fa-circle-info mr-1"></i> ${lang.mainInfoTitle}</span>
+                            <textarea onchange="updateMainNotes(${task.id}, this.value)" placeholder="${lang.mainNotesPlaceholder}" class="w-full p-2.5 bg-[#1E2022] rounded-xl text-xs outline-none border border-transparent focus:border-[#3F4245] min-h-[55px] resize-none text-[#E8E6E3]">${task.notes || ''}</textarea>
+                            
+                            <div class="flex gap-2">
+                                <input type="url" id="main-link-input-${task.id}" placeholder="${lang.linkPlaceholder}" class="w-full px-2 py-1 bg-[#1E2022] border border-[#3F4245] rounded-lg text-xs outline-none text-[#E8E6E3]">
+                                <button onclick="addMainLink(${task.id})" class="bg-[#3F4245] text-[#D4CBB5] font-bold px-2.5 rounded-lg text-xs hover:bg-[#54595E] shrink-0">${lang.btnAttach}</button>
+                            </div>
+                            <div class="space-y-1">
+                                ${(task.links || []).map((link, idx) => `
+                                    <div class="flex justify-between items-center bg-[#1E2022] px-2 py-1 rounded border border-[#3F4245] text-[11px]">
+                                        <a href="${link}" target="_blank" class="text-[#64B5F6] hover:underline truncate max-w-[200px]">${link}</a>
+                                        <button onclick="deleteMainLink(${task.id}, ${idx})" class="text-[#73787E] hover:text-[#E06C6C]"><i class="fa-solid fa-xmark text-[9px]"></i></button>
+                                    </div>
+                                `).join('')}
+                            </div>
+
+                            <div class="flex flex-wrap gap-1.5">
+                                <button onclick="triggerCamera(${task.id}, null)" class="flex items-center gap-1.5 bg-[#1C3A27] text-[#71D491] text-[10px] font-bold px-2.5 py-1 rounded-md border border-[#275437]">
+                                    <i class="fa-solid fa-camera"></i> ${lang.btnCamera}
+                                </button>
+                                <label class="flex items-center gap-1.5 bg-[#1E2022] text-[#D4CBB5] text-[10px] font-bold px-2.5 py-1 rounded-md cursor-pointer border border-[#3F4245]">
+                                    <i class="fa-solid fa-paperclip"></i> ${lang.btnUpload}
+                                    <input type="file" onchange="uploadAnyFile(${task.id}, null, this)" class="hidden"/>
+                                </label>
+                            </div>
+
+                            <div class="grid grid-cols-5 gap-1.5">
+                                ${(task.images || []).map((img, idx) => `
+                                    <div class="relative group aspect-square bg-[#1E2022] rounded-md overflow-hidden border border-[#3F4245]"><img src="${img}" class="w-full h-full object-cover">
+                                    <button onclick="deleteMainImage(${task.id}, ${idx})" class="absolute top-0.5 right-0.5 bg-black/70 text-white rounded-full w-3 h-3 flex items-center justify-center text-[7px]"><i class="fa-solid fa-xmark"></i></button></div>
+                                `).join('')}
+                            </div>
+                            <div class="space-y-1">
+                                ${(task.files || []).map((f, idx) => `
+                                    <div class="flex justify-between items-center bg-[#1E2022] p-1.5 rounded-lg border border-[#3F4245] text-[11px]">
+                                        <span class="truncate text-[#E8E6E3] max-w-[150px]"><i class="fa-solid fa-file-lines mr-1 text-[#D4CBB5]"></i>${f.name}</span>
+                                        <div class="flex gap-2"><a href="${f.data}" download="${f.name}" class="text-[#7BC48F]">${lang.btnDownload}</a><button onclick="deleteAnyFile(${task.id}, null, idx)" class="text-[#73787E]"><i class="fa-solid fa-trash-can"></i></button></div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div class="flex justify-start">
+                            <button onclick="toggleSubForm(${task.id})" class="text-[11px] font-bold flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1E2022] text-[#D4CBB5] border border-[#3F4245] hover:border-[#54595E] transition-all">
+                                <i class="fa-solid ${isSubFormOpen ? 'fa-minus text-[#E06C6C]' : 'fa-plus text-[#7BC48F]'}"></i> 
+                                ${isSubFormOpen ? lang.addSubtaskBtnClose : lang.addSubtaskBtnOpen}
+                            </button>
+                        </div>
+
+                        <div id="sub-form-block-${task.id}" class="bg-[#1E2022] p-3 rounded-xl border border-[#3F4245] ${isSubFormOpen ? 'flex' : 'hidden'} flex-col gap-2">
+                            <span class="text-[10px] font-bold text-[#A6AEB6] block"><i class="fa-solid fa-terminal mr-1"></i> ${lang.subFormTitle}</span>
+                            <input type="text" id="subtopic-input-${task.id}" placeholder="${lang.subInputPlaceholder}" class="w-full px-2 py-1 bg-[#2C2E30] rounded-md text-xs outline-none text-[#E8E6E3] border border-[#3F4245]">
+                            
+                            <div class="flex flex-wrap justify-between items-center gap-2 pt-1">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <select id="sub-priority-input-${task.id}" class="text-[10px] bg-[#2C2E30] text-[#D4CBB5] border border-[#3F4245] rounded-md px-1.5 py-1 outline-none">
+                                        <option value="1">${lang.subP1}</option>
+                                        <option value="2" selected>${lang.subP2}</option>
+                                        <option value="3">${lang.subP3}</option>
                                     </select>
-                                    <input type="date" id="sub-deadline-input-${task.id}" class="text-[10px] bg-[#2C2E30] text-[#E8E6E3] border border-[#3F4245] rounded-lg px-2 py-1 outline-none font-medium">
+                                    
+                                    <div class="flex items-center gap-1 bg-[#2C2E30] border border-[#3F4245] rounded-md px-1.5 py-1 text-[#E8E6E3]">
+                                        <div class="relative flex items-center gap-1">
+                                            <i class="fa-regular fa-calendar-days text-white text-[10px]"></i>
+                                            <input type="date" id="sub-deadline-input-${task.id}" class="text-[10px] bg-transparent outline-none text-[#E8E6E3] w-[85px] cursor-pointer">
+                                        </div>
+                                        <div class="relative flex items-center gap-1 border-l border-[#3F4245] pl-1 ml-1">
+                                            <i class="fa-regular fa-clock text-white text-[10px]"></i>
+                                            <input type="time" id="sub-deadline-time-input-${task.id}" class="text-[10px] bg-transparent outline-none text-[#E8E6E3] w-[45px] cursor-pointer">
+                                        </div>
+                                    </div>
                                 </div>
-                                <button onclick="addSubTopic(${task.id})" class="bg-[#D4CBB5] text-[#1E2022] text-[10px] font-bold px-3 py-1 rounded-lg hover:bg-[#C2B89E]">
-                                    + เพิ่มหัวข้อ
+                                <button onclick="addSubTopic(${task.id})" class="bg-[#D4CBB5] text-[#1E2022] text-[10px] font-bold px-3 py-1 rounded-md hover:bg-[#C2B89E] self-end">
+                                    ${lang.btnSaveSub}
                                 </button>
                             </div>
                         </div>
 
-                        <div class="space-y-3 pl-1.5 border-l-2 border-[#3F4245]">
+                        <div class="space-y-3 pl-2 border-l-2 border-[#3F4245]">
                             ${task.subTopics.map(sub => {
-                                const isSubExpanded = expandedStates[sub.id];
-                                let subPriorityColor = 'bg-gray-500';
-                                if (sub.priority === '1') subPriorityColor = 'bg-[#E06C6C]';
-                                if (sub.priority === '2') subPriorityColor = 'bg-[#E5A95E]';
-                                if (sub.priority === '3') subPriorityColor = 'bg-[#7BC48F]';
-
-                                const subFiles = sub.files || [];
-
-                                return `
-                                <div class="bg-[#2C2E30] rounded-xl p-3 border border-[#3F4245] shadow-inner">
+                    const isSubExpanded = expandedStates[sub.id];
+                    let subPriorityColor = sub.priority === '1' ? 'bg-[#E06C6C]' : (sub.priority === '2' ? 'bg-[#E5A95E]' : 'bg-[#7BC48F]');
+                    return `
+                                <div class="bg-[#2C2E30] rounded-xl p-3 border border-[#3F4245]">
                                     <div class="flex justify-between items-center gap-2">
-                                        <div class="flex items-center gap-2 flex-1 group/sub">
-                                            <button onclick="toggleExpand(${sub.id})" class="text-[#73787E] hover:text-[#A6AEB6] transition-colors shrink-0">
-                                                <i class="fa-solid ${isSubExpanded ? 'fa-chevron-down text-[#D4CBB5]' : 'fa-chevron-right'} text-[10px]"></i>
-                                            </button>
-                                            <span class="w-2 h-2 rounded-full ${subPriorityColor} shrink-0"></span>
-                                            
-                                            <div class="relative flex items-center w-full">
-                                                <input type="text" value="${sub.title}" 
-                                                    onchange="updateSubTitle(${task.id}, ${sub.id}, this.value)"
-                                                    class="text-xs font-semibold text-[#E8E6E3] bg-transparent border-b border-transparent hover:border-[#54595E] focus:border-[#D4CBB5] focus:outline-none w-full pr-5 py-0.5 transition-all">
-                                                <i class="fa-solid fa-pen text-[9px] text-[#73787E] absolute right-1 pointer-events-none opacity-40 group-hover/sub:opacity-100 transition-opacity"></i>
-                                            </div>
+                                        <div class="flex items-center gap-2 flex-1">
+                                            <button onclick="toggleExpand(${sub.id})" class="text-[#73787E] text-[10px]"><i class="fa-solid ${isSubExpanded ? 'fa-chevron-down text-[#D4CBB5]' : 'fa-chevron-right'}"></i></button>
+                                            <span class="w-2 h-2 rounded-full ${subPriorityColor}"></span>
+                                            <input type="text" value="${sub.title}" onchange="updateSubTitle(${task.id}, ${sub.id}, this.value)" class="text-xs font-semibold text-[#E8E6E3] bg-transparent border-b border-transparent focus:border-[#D4CBB5] outline-none w-full">
                                         </div>
-                                        <button onclick="deleteSubTopic(${task.id}, ${sub.id})" class="text-[#73787E] hover:text-[#E06C6C] p-1 text-[10px] shrink-0">
-                                            <i class="fa-solid fa-xmark"></i>
-                                        </button>
+                                        <button onclick="deleteSubTopic(${task.id}, ${sub.id})" class="text-[#73787E] text-[10px]"><i class="fa-solid fa-xmark"></i></button>
                                     </div>
+                                    
+                                    ${sub.deadline && currentTab === 'active' ? `<div class="mt-1.5 pl-4">${getCountdownBadge(sub.deadline, sub.deadlineTime)}</div>` : ''}
 
-                                    ${sub.deadline && currentTab === 'active' ? `<div class="mt-1.5 pl-5">${getCountdownBadge(sub.deadline)}</div>` : ''}
-
-                                    <div class="${isSubExpanded ? '' : 'hidden'} mt-3 pt-3 border-t border-[#3F4245] space-y-3 pl-4">
-                                        <div>
-                                            <textarea onchange="updateSubNotes(${task.id}, ${sub.id}, this.value)" placeholder="เขียนรายละเอียด..." class="w-full p-2.5 bg-[#1E2022] rounded-xl text-xs outline-none border border-transparent focus:border-[#3F4245] min-h-[55px] resize-none text-[#E8E6E3]">${sub.notes}</textarea>
+                                    <div class="${isSubExpanded ? '' : 'hidden'} mt-3 pt-3 border-t border-[#3F4245] space-y-3 pl-2">
+                                        <textarea onchange="updateSubNotes(${task.id}, ${sub.id}, this.value)" placeholder="${lang.subNotesPlaceholder}" class="w-full p-2 bg-[#1E2022] rounded-xl text-xs outline-none border border-transparent text-[#E8E6E3] resize-none min-h-[50px]">${sub.notes}</textarea>
+                                        
+                                        <div class="flex gap-2">
+                                            <input type="url" id="link-input-${sub.id}" placeholder="${lang.subLinkPlaceholder}" class="w-full px-2 py-1 bg-[#1E2022] border border-[#3F4245] rounded-lg text-xs outline-none text-[#E8E6E3]">
+                                            <button onclick="addSubLink(${task.id}, ${sub.id})" class="bg-[#3F4245] text-[#D4CBB5] font-bold px-2 rounded-lg text-xs shrink-0">${lang.btnAttach}</button>
+                                        </div>
+                                        <div class="space-y-1">
+                                            ${sub.links.map((link, idx) => `
+                                                <div class="flex justify-between items-center bg-[#1E2022] px-2 py-0.5 rounded border border-[#3F4245] text-[11px]">
+                                                    <a href="${link}" target="_blank" class="text-[#64B5F6] truncate max-w-[150px]">${link}</a>
+                                                    <button onclick="deleteSubLink(${task.id}, ${sub.id}, ${idx})" class="text-[#73787E]"><i class="fa-solid fa-xmark text-[9px]"></i></button>
+                                                </div>
+                                            `).join('')}
                                         </div>
 
-                                        <div>
-                                            <div class="flex gap-2 mb-1.5">
-                                                <input type="url" id="link-input-${sub.id}" placeholder="เพิ่มลิงก์ข้อมูล..." class="w-full px-2 py-1 bg-[#1E2022] border border-[#3F4245] rounded-lg text-xs outline-none text-[#E8E6E3] focus:border-[#D4CBB5]">
-                                                <button onclick="addSubLink(${task.id}, ${sub.id})" class="bg-[#3F4245] text-[#D4CBB5] font-bold px-2.5 rounded-lg text-xs hover:bg-[#54595E] shrink-0">แนบ</button>
-                                            </div>
-                                            <div class="space-y-1">
-                                                ${sub.links.map((link, idx) => `
-                                                    <div class="flex justify-between items-center bg-[#1E2022] px-2 py-1 rounded border border-[#3F4245] text-[11px]">
-                                                        <a href="${link}" target="_blank" class="text-[#64B5F6] hover:underline truncate max-w-[180px]"><i class="fa-solid fa-link text-[9px] mr-1"></i>${link}</a>
-                                                        <button onclick="deleteSubLink(${task.id}, ${sub.id}, ${idx})" class="text-[#73787E] hover:text-[#E06C6C]"><i class="fa-solid fa-xmark text-[9px]"></i></button>
-                                                    </div>
-                                                `).join('')}
-                                            </div>
+                                        <div class="flex flex-wrap gap-1">
+                                            <button onclick="triggerCamera(${task.id}, ${sub.id})" class="text-[10px] bg-[#1C3A27] text-[#71D491] px-2 py-1 rounded-md border border-[#275437] font-bold"><i class="fa-solid fa-camera"></i> ${lang.btnCamera}</button>
+                                            <label class="text-[10px] bg-[#1E2022] text-[#D4CBB5] px-2 py-1 rounded-md border border-[#3F4245] cursor-pointer font-bold"><i class="fa-solid fa-paperclip"></i> ${lang.btnUpload}<input type="file" onchange="uploadAnyFile(${task.id}, ${sub.id}, this)" class="hidden"/></label>
                                         </div>
-
-                                        <div>
-                                            <div class="flex flex-wrap gap-1.5 mb-2">
-                                                <button onclick="triggerCamera(${task.id}, ${sub.id})" class="flex items-center gap-1.5 bg-[#1C3A27] text-[#71D491] text-[11px] font-bold px-3 py-1 rounded-lg hover:bg-[#275437] transition-colors border border-[#275437]">
-                                                    <i class="fa-solid fa-camera"></i> เปิดกล้องถ่ายภาพ
-                                                </button>
-                                                
-                                                <label class="flex items-center gap-1.5 bg-[#1E2022] text-[#D4CBB5] text-[11px] font-bold px-3 py-1 rounded-lg hover:bg-[#2C2E30] cursor-pointer transition-colors border border-[#3F4245]">
-                                                    <i class="fa-solid fa-paperclip"></i> แนบไฟล์ (ทุกประเภท)
-                                                    <input type="file" onchange="uploadAnyFile(${task.id}, ${sub.id}, this)" class="hidden"/>
-                                                </label>
-                                            </div>
-
-                                            <div class="grid grid-cols-4 gap-1.5 mt-2">
-                                                ${sub.images.map((img, idx) => `
-                                                    <div class="relative group aspect-square bg-[#1E2022] rounded-lg overflow-hidden border border-[#3F4245]">
-                                                        <img src="${img}" class="w-full h-full object-cover">
-                                                        <button onclick="deleteSubImage(${task.id}, ${sub.id}, ${idx})" class="absolute top-0.5 right-0.5 bg-black/70 text-white rounded-full w-4 h-4 flex items-center justify-center text-[8px] opacity-0 group-hover:opacity-100 transition-all">
-                                                            <i class="fa-solid fa-xmark"></i>
-                                                        </button>
-                                                    </div>
-                                                `).join('')}
-                                            </div>
-
-                                            <div class="space-y-1 mt-2">
-                                                ${subFiles.map((fileObj, idx) => `
-                                                    <div class="flex justify-between items-center bg-[#1E2022] p-2 rounded-xl border border-[#3F4245] text-xs">
-                                                        <div class="flex items-center gap-2 truncate pr-2">
-                                                            <i class="fa-solid fa-file-lines text-[#D4CBB5] text-sm shrink-0"></i>
-                                                            <span class="text-[#E8E6E3] font-medium truncate" title="${fileObj.name}">${fileObj.name}</span>
-                                                        </div>
-                                                        <div class="flex items-center gap-2 shrink-0">
-                                                            <a href="${fileObj.data}" download="${fileObj.name}" class="text-[#7BC48F] hover:text-white bg-[#1C3A27] px-2 py-0.5 rounded-md text-[10px] font-bold">
-                                                                <i class="fa-solid fa-download mr-0.5"></i> โหลด
-                                                            </a>
-                                                            <button onclick="deleteAnyFile(${task.id}, ${sub.id}, ${idx})" class="text-[#73787E] hover:text-[#E06C6C] p-0.5">
-                                                                <i class="fa-solid fa-trash-can text-[10px]"></i>
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                `).join('')}
-                                            </div>
+                                        
+                                        <div class="grid grid-cols-4 gap-1">
+                                            ${sub.images.map((img, idx) => `<div class="relative aspect-square border border-[#3F4245] rounded-md overflow-hidden"><img src="${img}" class="w-full h-full object-cover"></div>`).join('')}
                                         </div>
-
+                                        <div class="space-y-1">
+                                            ${(sub.files || []).map((f, idx) => `
+                                                <div class="flex justify-between items-center bg-[#1E2022] p-1 rounded-lg text-[10px]">
+                                                    <span class="truncate max-w-[120px]">${f.name}</span>
+                                                    <div class="flex gap-2"><a href="${f.data}" download="${f.name}" class="text-[#7BC48F]">${lang.btnDownload}</a><button onclick="deleteAnyFile(${task.id}, ${sub.id}, idx)" class="text-[#73787E]"><i class="fa-solid fa-trash-can"></i></button></div>
+                                                </div>
+                                            `).join('')}
+                                        </div>
                                     </div>
-                                </div>
-                                `;
-                            }).join('')}
+                                </div>`;
+                }).join('')}
                         </div>
-
                     </div>
                 `;
                 taskList.appendChild(taskEl);
@@ -558,88 +733,36 @@
 
         function updateSubNotes(taskId, subId, value) {
             const task = tasks.find(t => t.id === taskId);
-            if (task) {
-                const sub = task.subTopics.find(s => s.id === subId);
-                if (sub) {
-                    sub.notes = value;
-                    localStorage.setItem('daily_tasks', JSON.stringify(tasks));
-                }
-            }
+            if (task) { const sub = task.subTopics.find(s => s.id === subId); if (sub) { sub.notes = value; localStorage.setItem('daily_tasks', JSON.stringify(tasks)); } }
         }
 
         function addSubLink(taskId, subId) {
             const input = document.getElementById(`link-input-${subId}`);
             if (!input.value.trim()) return;
             const task = tasks.find(t => t.id === taskId);
-            if (task) {
-                const sub = task.subTopics.find(s => s.id === subId);
-                if (sub) {
-                    sub.links.push(input.value.trim());
-                    input.value = "";
-                    saveAndRender();
-                }
-            }
+            if (task) { const sub = task.subTopics.find(s => s.id === subId); if (sub) { sub.links.push(input.value.trim()); input.value = ""; saveAndRender(); } }
         }
 
         function deleteSubLink(taskId, subId, index) {
             const task = tasks.find(t => t.id === taskId);
-            if (task) {
-                const sub = task.subTopics.find(s => s.id === subId);
-                if (sub) {
-                    sub.links.splice(index, 1);
-                    saveAndRender();
-                }
-            }
-        }
-
-        function deleteSubImage(taskId, subId, index) {
-            const task = tasks.find(t => t.id === taskId);
-            if (task) {
-                const sub = task.subTopics.find(s => s.id === subId);
-                if (sub) {
-                    sub.images.splice(index, 1);
-                    saveAndRender();
-                }
-            }
+            if (task) { const sub = task.subTopics.find(s => s.id === subId); if (sub) { sub.links.splice(index, 1); saveAndRender(); } }
         }
 
         function completeTask(id) {
             const taskIndex = tasks.findIndex(t => t.id === id);
-            if (taskIndex !== -1) {
-                if (tasks[taskIndex].isDaily) {
-                    tasks[taskIndex].lastCompletedDate = getTodayString();
-                } else {
-                    tasks[taskIndex].isCompleted = true; 
-                }
-                saveAndRender();
-            }
+            if (taskIndex !== -1) { if (tasks[taskIndex].isDaily) { tasks[taskIndex].lastCompletedDate = getTodayString(); } else { tasks[taskIndex].isCompleted = true; } saveAndRender(); }
         }
 
         function restoreTask(id) {
             const taskIndex = tasks.findIndex(t => t.id === id);
-            if (taskIndex !== -1) {
-                if (tasks[taskIndex].isDaily) {
-                    tasks[taskIndex].lastCompletedDate = null; 
-                } else {
-                    tasks[taskIndex].isCompleted = false; 
-                }
-                saveAndRender();
-            }
+            if (taskIndex !== -1) { if (tasks[taskIndex].isDaily) { tasks[taskIndex].lastCompletedDate = null; } else { tasks[taskIndex].isCompleted = false; } saveAndRender(); }
         }
 
-        function deleteTask(id) {
-            tasks = tasks.filter(t => t.id !== id);
-            delete expandedStates[id];
-            saveAndRender();
-        }
+        function deleteTask(id) { tasks = tasks.filter(t => t.id !== id); delete expandedStates[id]; delete subFormStates[id]; saveAndRender(); }
 
-        if (Notification.permission === "granted") {
-            const btn = document.getElementById('noti-btn');
-            btn.innerHTML = `<i class="fa-solid fa-bell-slash mr-1"></i> เปิดแจ้งเตือนแล้ว`;
-            btn.className = "text-[10px] bg-[#1C3A27] text-[#71D491] px-2 py-0.5 rounded-md cursor-default";
-        }
-
+        updateStaticLanguages();
         renderTasks();
     </script>
 </body>
+
 </html>
